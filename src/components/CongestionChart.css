@@ -1,44 +1,64 @@
 .chart-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  gap: clamp(12px, 2vw, 16px);
 }
 
 .chart-panel {
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px 12px 10px;
-  background: color-mix(in srgb, var(--bg) 94%, var(--text-h));
+  border-radius: 8px;
+  padding: clamp(12px, 2vw, 16px) clamp(8px, 1.5vw, 12px) 10px;
+  background: var(--surface);
   min-width: 0;
+}
+
+.chart-panel--wide {
+  grid-column: 1 / -1;
+}
+
+.chart-panel--wide .chart-panel__canvas {
+  height: clamp(240px, 36vw, 320px);
 }
 
 .chart-panel__header {
   margin-bottom: 8px;
-  padding: 0 6px;
+  padding: 0 4px;
 }
 
 .chart-panel__header h2 {
-  margin: 0 0 2px;
-  font-size: 1rem;
+  margin-bottom: 2px;
 }
 
 .chart-panel__header p {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: clamp(0.75rem, 0.3vw + 0.68rem, 0.85rem);
   color: var(--text);
 }
 
 .chart-panel__canvas {
   width: 100%;
-  height: 280px;
+  height: clamp(220px, 32vw, 280px);
 }
 
+/* 좁은 화면: 차트 세로 1열 */
 @media (max-width: 900px) {
   .chart-grid {
     grid-template-columns: 1fr;
   }
 
+  .chart-panel--wide {
+    grid-column: auto;
+  }
+
+  .chart-panel--wide .chart-panel__canvas,
   .chart-panel__canvas {
-    height: 260px;
+    height: 240px;
+  }
+}
+
+@media (max-width: 480px) {
+  .chart-panel--wide .chart-panel__canvas,
+  .chart-panel__canvas {
+    height: 220px;
   }
 }

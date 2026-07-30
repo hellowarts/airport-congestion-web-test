@@ -1,0 +1,122 @@
+.slot-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: clamp(14px, 2.5vw, 20px);
+  margin-bottom: clamp(12px, 2vw, 16px);
+  background: var(--surface);
+}
+
+.slot-card__header {
+  margin-bottom: 14px;
+}
+
+.slot-card__eyebrow {
+  margin: 0 0 4px;
+  font-size: clamp(0.75rem, 0.3vw + 0.68rem, 0.85rem);
+  color: var(--text);
+}
+
+.slot-card__header h2 {
+  font-size: clamp(1.05rem, 1vw + 0.85rem, 1.25rem);
+}
+
+.slot-card__totals-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.slot-total {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.slot-total span {
+  font-size: clamp(0.7rem, 0.25vw + 0.65rem, 0.78rem);
+  color: var(--text);
+}
+
+.slot-total strong {
+  font-family: var(--mono);
+  font-size: clamp(0.95rem, 0.6vw + 0.8rem, 1.15rem);
+  color: var(--text-h);
+}
+
+.slot-total small {
+  margin-left: 2px;
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.slot-card__groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 16px);
+}
+
+.slot-group h3 {
+  margin: 0 0 10px;
+}
+
+.slot-group dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 8px;
+}
+
+.slot-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.slot-field dt {
+  margin: 0;
+  font-size: clamp(0.7rem, 0.25vw + 0.65rem, 0.75rem);
+  color: var(--text);
+}
+
+.slot-field dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: clamp(0.9rem, 0.4vw + 0.8rem, 1rem);
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.slot-field dd span {
+  margin-left: 2px;
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--text);
+}
+
+@media (max-width: 900px) {
+  .slot-card__totals-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .slot-card__groups {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .slot-card__totals-row {
+    grid-template-columns: 1fr;
+  }
+}

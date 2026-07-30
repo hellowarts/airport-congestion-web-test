@@ -1,48 +1,94 @@
 import type { ReactNode } from 'react'
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   Legend,
   Line,
   LineChart,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts'
-import type { PassengerItem } from '../types'
+import type { PassengerItem, Theme } from '../types'
 import './CongestionChart.css'
 
 type CongestionChartProps = {
   items: PassengerItem[]
+  theme: Theme
 }
 
-const LINE_SERIES = [
-  { key: 't1Arrival', name: 'T1 입국', color: '#0f766e' },
-  { key: 't1Departure', name: 'T1 출국', color: '#0369a1' },
-  { key: 't2Arrival', name: 'T2 입국', color: '#b45309' },
-  { key: 't2Departure', name: 'T2 출국', color: '#be123c' },
-] as const
+type Series = { key: string; name: string; color: string }
 
-const GATE_SERIES = [
-  { key: 'g1', name: '출국장1', color: '#0e7490' },
-  { key: 'g2', name: '출국장2', color: '#0284c7' },
-  { key: 'g3', name: '출국장3', color: '#2563eb' },
-  { key: 'g4', name: '출국장4', color: '#4f46e5' },
-  { key: 'g5', name: '출국장5', color: '#7c3aed' },
-  { key: 'g6', name: '출국장6', color: '#a21caf' },
-] as const
+const LIGHT_COLORS = {
+  total: [
+    { key: 't1Arrival', name: 'T1 입국 합계', color: '#0f766e' },
+    { key: 't1Departure', name: 'T1 출국 합계', color: '#0369a1' },
+    { key: 't2Arrival', name: 'T2 입국 합계', color: '#b45309' },
+    { key: 't2Departure', name: 'T2 출국 합계', color: '#be123c' },
+  ],
+  t1Arrival: [
+    { key: 'eg1', name: '동편(A,B)', color: '#0f766e' },
+    { key: 'eg2', name: '서편(E,F)', color: '#14b8a6' },
+    { key: 'eg3', name: '입국심사(C)', color: '#0369a1' },
+    { key: 'eg4', name: '입국심사(D)', color: '#38bdf8' },
+  ],
+  t1Departure: [
+    { key: 'g1', name: '출국장1', color: '#0e7490' },
+    { key: 'g2', name: '출국장2', color: '#0284c7' },
+    { key: 'g3', name: '출국장3', color: '#2563eb' },
+    { key: 'g4', name: '출국장4', color: '#4f46e5' },
+    { key: 'g5', name: '출국장5', color: '#7c3aed' },
+    { key: 'g6', name: '출국장6', color: '#a21caf' },
+  ],
+  t2Arrival: [
+    { key: 'eg1', name: '입국장1', color: '#b45309' },
+    { key: 'eg2', name: '입국장2', color: '#f59e0b' },
+  ],
+  t2Departure: [
+    { key: 'dg1', name: '출국장1', color: '#be123c' },
+    { key: 'dg2', name: '출국장2', color: '#fb7185' },
+  ],
+} as const satisfies Record<string, readonly Series[]>
+
+/** 다크 모드에서 대비가 높도록 밝게 조정한 동일 계열 */
+const DARK_COLORS = {
+  total: [
+    { key: 't1Arrival', name: 'T1 입국 합계', color: '#2dd4bf' },
+    { key: 't1Departure', name: 'T1 출국 합계', color: '#38bdf8' },
+    { key: 't2Arrival', name: 'T2 입국 합계', color: '#fbbf24' },
+    { key: 't2Departure', name: 'T2 출국 합계', color: '#fb7185' },
+  ],
+  t1Arrival: [
+    { key: 'eg1', name: '동편(A,B)', color: '#2dd4bf' },
+    { key: 'eg2', name: '서편(E,F)', color: '#5eead4' },
+    { key: 'eg3', name: '입국심사(C)', color: '#38bdf8' },
+    { key: 'eg4', name: '입국심사(D)', color: '#7dd3fc' },
+  ],
+  t1Departure: [
+    { key: 'g1', name: '출국장1', color: '#22d3ee' },
+    { key: 'g2', name: '출국장2', color: '#38bdf8' },
+    { key: 'g3', name: '출국장3', color: '#60a5fa' },
+    { key: 'g4', name: '출국장4', color: '#818cf8' },
+    { key: 'g5', name: '출국장5', color: '#a78bfa' },
+    { key: 'g6', name: '출국장6', color: '#e879f9' },
+  ],
+  t2Arrival: [
+    { key: 'eg1', name: '입국장1', color: '#fbbf24' },
+    { key: 'eg2', name: '입국장2', color: '#fcd34d' },
+  ],
+  t2Departure: [
+    { key: 'dg1', name: '출국장1', color: '#fb7185' },
+    { key: 'dg2', name: '출국장2', color: '#fda4af' },
+  ],
+} as const satisfies Record<string, readonly Series[]>
 
 const tooltipStyle = {
-  background: 'var(--bg)',
+  background: 'var(--surface)',
   border: '1px solid var(--border)',
   borderRadius: 8,
+  color: 'var(--text-h)',
 }
 
 function toNumber(value: string | undefined) {
@@ -65,12 +111,13 @@ function passengerTooltip(value: unknown) {
 type ChartPanelProps = {
   title: string
   subtitle: string
+  wide?: boolean
   children: ReactNode
 }
 
-function ChartPanel({ title, subtitle, children }: ChartPanelProps) {
+function ChartPanel({ title, subtitle, wide, children }: ChartPanelProps) {
   return (
-    <section className="chart-panel">
+    <section className={wide ? 'chart-panel chart-panel--wide' : 'chart-panel'}>
       <div className="chart-panel__header">
         <h2>{title}</h2>
         <p>{subtitle}</p>
@@ -80,10 +127,13 @@ function ChartPanel({ title, subtitle, children }: ChartPanelProps) {
   )
 }
 
-function CongestionChart({ items }: CongestionChartProps) {
+function CongestionChart({ items, theme }: CongestionChartProps) {
+  const colors = theme === 'dark' ? DARK_COLORS : LIGHT_COLORS
+  const tickFill = 'var(--chart-tick)'
+  const gridStroke = 'var(--chart-grid)'
   const dateLabel = items[0]?.adate ? formatDateLabel(items[0].adate) : ''
 
-  const lineData = items.map((item) => ({
+  const totalTrend = items.map((item) => ({
     time: formatTimeLabel(item.atime),
     t1Arrival: toNumber(item.t1egsum1),
     t1Departure: toNumber(item.t1dgsum1),
@@ -91,13 +141,15 @@ function CongestionChart({ items }: CongestionChartProps) {
     t2Departure: toNumber(item.t2dgsum2),
   }))
 
-  const terminalData = items.map((item) => ({
+  const t1Arrival = items.map((item) => ({
     time: formatTimeLabel(item.atime),
-    t1: toNumber(item.t1egsum1) + toNumber(item.t1dgsum1),
-    t2: toNumber(item.t2egsum1) + toNumber(item.t2dgsum2),
+    eg1: toNumber(item.t1eg1),
+    eg2: toNumber(item.t1eg2),
+    eg3: toNumber(item.t1eg3),
+    eg4: toNumber(item.t1eg4),
   }))
 
-  const gateData = items.map((item) => ({
+  const t1Departure = items.map((item) => ({
     time: formatTimeLabel(item.atime),
     g1: toNumber(item.t1dg1),
     g2: toNumber(item.t1dg2),
@@ -107,35 +159,39 @@ function CongestionChart({ items }: CongestionChartProps) {
     g6: toNumber(item.t1dg6),
   }))
 
-  const dailyShare = LINE_SERIES.map((series) => ({
-    name: series.name,
-    value: lineData.reduce(
-      (sum, row) => sum + row[series.key],
-      0,
-    ),
-    color: series.color,
+  const t2Arrival = items.map((item) => ({
+    time: formatTimeLabel(item.atime),
+    eg1: toNumber(item.t2eg1),
+    eg2: toNumber(item.t2eg2),
+  }))
+
+  const t2Departure = items.map((item) => ({
+    time: formatTimeLabel(item.atime),
+    dg1: toNumber(item.t2dg1),
+    dg2: toNumber(item.t2dg2),
   }))
 
   return (
     <div className="chart-grid">
       <ChartPanel
-        title="시간대별 입·출국"
-        subtitle={`${dateLabel} · 터미널 합계 추이`}
+        wide
+        title="합계 추이"
+        subtitle={`${dateLabel} · 입·출국 합계만 별도 표시`}
       >
         <ResponsiveContainer width="100%" height="100%">
           <LineChart
-            data={lineData}
+            data={totalTrend}
             margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
           >
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+            <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
             <XAxis
               dataKey="time"
-              tick={{ fontSize: 11, fill: 'var(--text)' }}
+              tick={{ fontSize: 11, fill: tickFill }}
               tickMargin={6}
               interval="preserveStartEnd"
             />
             <YAxis
-              tick={{ fontSize: 11, fill: 'var(--text)' }}
+              tick={{ fontSize: 11, fill: tickFill }}
               tickFormatter={(v: number) => v.toLocaleString('ko-KR')}
               width={48}
             />
@@ -145,7 +201,7 @@ function CongestionChart({ items }: CongestionChartProps) {
               contentStyle={tooltipStyle}
             />
             <Legend wrapperStyle={{ fontSize: 12 }} />
-            {LINE_SERIES.map((series) => (
+            {colors.total.map((series) => (
               <Line
                 key={series.key}
                 type="monotone"
@@ -161,73 +217,21 @@ function CongestionChart({ items }: CongestionChartProps) {
         </ResponsiveContainer>
       </ChartPanel>
 
-      <ChartPanel
-        title="터미널별 총 승객"
-        subtitle={`${dateLabel} · T1 / T2 누적 비교`}
-      >
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart
-            data={terminalData}
-            margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-          >
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-            <XAxis
-              dataKey="time"
-              tick={{ fontSize: 11, fill: 'var(--text)' }}
-              tickMargin={6}
-              interval="preserveStartEnd"
-            />
-            <YAxis
-              tick={{ fontSize: 11, fill: 'var(--text)' }}
-              tickFormatter={(v: number) => v.toLocaleString('ko-KR')}
-              width={48}
-            />
-            <Tooltip
-              formatter={passengerTooltip}
-              labelFormatter={(label) => `${label}시`}
-              contentStyle={tooltipStyle}
-            />
-            <Legend wrapperStyle={{ fontSize: 12 }} />
-            <Area
-              type="monotone"
-              dataKey="t1"
-              name="T1 합계"
-              stackId="terminal"
-              stroke="#0f766e"
-              fill="#0f766e"
-              fillOpacity={0.55}
-            />
-            <Area
-              type="monotone"
-              dataKey="t2"
-              name="T2 합계"
-              stackId="terminal"
-              stroke="#b45309"
-              fill="#b45309"
-              fillOpacity={0.55}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </ChartPanel>
-
-      <ChartPanel
-        title="T1 출국장별 분포"
-        subtitle={`${dateLabel} · 출국장 1~6 시간대별`}
-      >
+      <ChartPanel title="T1 입국 구역" subtitle={`${dateLabel} · 합계 제외`}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
-            data={gateData}
+            data={t1Arrival}
             margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
           >
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+            <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
             <XAxis
               dataKey="time"
-              tick={{ fontSize: 11, fill: 'var(--text)' }}
+              tick={{ fontSize: 11, fill: tickFill }}
               tickMargin={6}
               interval="preserveStartEnd"
             />
             <YAxis
-              tick={{ fontSize: 11, fill: 'var(--text)' }}
+              tick={{ fontSize: 11, fill: tickFill }}
               tickFormatter={(v: number) => v.toLocaleString('ko-KR')}
               width={48}
             />
@@ -237,12 +241,11 @@ function CongestionChart({ items }: CongestionChartProps) {
               contentStyle={tooltipStyle}
             />
             <Legend wrapperStyle={{ fontSize: 12 }} />
-            {GATE_SERIES.map((series) => (
+            {colors.t1Arrival.map((series) => (
               <Bar
                 key={series.key}
                 dataKey={series.key}
                 name={series.name}
-                stackId="gates"
                 fill={series.color}
               />
             ))}
@@ -250,32 +253,111 @@ function CongestionChart({ items }: CongestionChartProps) {
         </ResponsiveContainer>
       </ChartPanel>
 
-      <ChartPanel
-        title="일일 승객 비중"
-        subtitle={`${dateLabel} · 입·출국 유형별 합계`}
-      >
+      <ChartPanel title="T1 출국장" subtitle={`${dateLabel} · 합계 제외`}>
         <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={dailyShare}
-              dataKey="value"
-              nameKey="name"
-              cx="50%"
-              cy="46%"
-              innerRadius={52}
-              outerRadius={88}
-              paddingAngle={2}
-            >
-              {dailyShare.map((entry) => (
-                <Cell key={entry.name} fill={entry.color} />
-              ))}
-            </Pie>
+          <BarChart
+            data={t1Departure}
+            margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+          >
+            <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+            <XAxis
+              dataKey="time"
+              tick={{ fontSize: 11, fill: tickFill }}
+              tickMargin={6}
+              interval="preserveStartEnd"
+            />
+            <YAxis
+              tick={{ fontSize: 11, fill: tickFill }}
+              tickFormatter={(v: number) => v.toLocaleString('ko-KR')}
+              width={48}
+            />
             <Tooltip
               formatter={passengerTooltip}
+              labelFormatter={(label) => `${label}시`}
               contentStyle={tooltipStyle}
             />
             <Legend wrapperStyle={{ fontSize: 12 }} />
-          </PieChart>
+            {colors.t1Departure.map((series) => (
+              <Bar
+                key={series.key}
+                dataKey={series.key}
+                name={series.name}
+                fill={series.color}
+              />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
+      </ChartPanel>
+
+      <ChartPanel title="T2 입국장" subtitle={`${dateLabel} · 합계 제외`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={t2Arrival}
+            margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+          >
+            <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+            <XAxis
+              dataKey="time"
+              tick={{ fontSize: 11, fill: tickFill }}
+              tickMargin={6}
+              interval="preserveStartEnd"
+            />
+            <YAxis
+              tick={{ fontSize: 11, fill: tickFill }}
+              tickFormatter={(v: number) => v.toLocaleString('ko-KR')}
+              width={48}
+            />
+            <Tooltip
+              formatter={passengerTooltip}
+              labelFormatter={(label) => `${label}시`}
+              contentStyle={tooltipStyle}
+            />
+            <Legend wrapperStyle={{ fontSize: 12 }} />
+            {colors.t2Arrival.map((series) => (
+              <Bar
+                key={series.key}
+                dataKey={series.key}
+                name={series.name}
+                fill={series.color}
+              />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
+      </ChartPanel>
+
+      <ChartPanel title="T2 출국장" subtitle={`${dateLabel} · 합계 제외`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={t2Departure}
+            margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+          >
+            <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+            <XAxis
+              dataKey="time"
+              tick={{ fontSize: 11, fill: tickFill }}
+              tickMargin={6}
+              interval="preserveStartEnd"
+            />
+            <YAxis
+              tick={{ fontSize: 11, fill: tickFill }}
+              tickFormatter={(v: number) => v.toLocaleString('ko-KR')}
+              width={48}
+            />
+            <Tooltip
+              formatter={passengerTooltip}
+              labelFormatter={(label) => `${label}시`}
+              contentStyle={tooltipStyle}
+            />
+            <Legend wrapperStyle={{ fontSize: 12 }} />
+            {colors.t2Departure.map((series) => (
+              <Bar
+                key={series.key}
+                dataKey={series.key}
+                name={series.name}
+                fill={series.color}
+              />
+            ))}
+          </BarChart>
         </ResponsiveContainer>
       </ChartPanel>
     </div>

@@ -22,3 +22,5 @@ export type PassengerItem = {
   tmp1?: string
   tmp2?: string
 }
+
+export type SelectDate = '0' | '1'
